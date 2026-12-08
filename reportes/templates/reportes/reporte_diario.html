@@ -1,0 +1,93 @@
+{% extends 'pacientes/base.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">📅 Reporte Diario</h2>
+        <div>
+            <a href="{% url 'reportes:index' %}" class="btn btn-outline">⬅️ Volver</a>
+        </div>
+    </div>
+    
+    <!-- Selector de fecha con calendario -->
+    <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+        <form method="GET" style="display: flex; gap: 15px; align-items: flex-end; flex-wrap: wrap;">
+            <div style="flex: 1; min-width: 200px;">
+                <label style="font-weight: bold; display: block; margin-bottom: 5px;">📆 Seleccionar fecha</label>
+                <input type="date" name="fecha" value="{{ fecha|date:'Y-m-d' }}" 
+                       style="width: 100%; padding: 10px 15px; border: 2px solid #2e86c1; border-radius: 8px; font-size: 16px; background: white;">
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button type="submit" class="btn btn-primary" style="padding: 10px 25px;">🔍 Buscar</button>
+                <a href="{% url 'reportes:exportar_pdf' 'diario' fecha|date:'Y-m-d' %}" class="btn btn-success" target="_blank" style="padding: 10px 25px;">📄 Exportar PDF</a>
+            </div>
+        </form>
+        
+        <!-- Navegación rápida -->
+        <div style="display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap;">
+            <a href="?fecha={{ fecha_anterior|date:'Y-m-d' }}" class="btn btn-outline" style="padding: 5px 15px;">⬅️ Día anterior</a>
+            <a href="?fecha={% now 'Y-m-d' %}" class="btn btn-outline" style="padding: 5px 15px; background: #1a5276; color: white;">📌 Hoy</a>
+            <a href="?fecha={{ fecha_siguiente|date:'Y-m-d' }}" class="btn btn-outline" style="padding: 5px 15px;">Día siguiente ➡️</a>
+        </div>
+    </div>
+    
+    <!-- Resumen del día -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 15px; margin-bottom: 20px;">
+        <div style="background: #eaf2f8; padding: 15px; border-radius: 8px; text-align: center;">
+            <p style="font-size: 12px; color: #666;">👥 Pacientes</p>
+            <p style="font-size: 24px; font-weight: bold; color: #1a5276;">{{ total_pacientes_dia }}</p>
+        </div>
+        <div style="background: #d4edda; padding: 15px; border-radius: 8px; text-align: center;">
+            <p style="font-size: 12px; color: #155724;">💰 Total General</p>
+            <p style="font-size: 24px; font-weight: bold; color: #155724;">{{ total_general_dia|floatformat:2 }} Bs.</p>
+        </div>
+        <div style="background: #d4edda; padding: 15px; border-radius: 8px; text-align: center;">
+            <p style="font-size: 12px; color: #155724;">💵 Ingresos</p>
+            <p style="font-size: 24px; font-weight: bold; color: #155724;">{{ total_ingresos_dia|floatformat:2 }} Bs.</p>
+        </div>
+        <div style="background: #fff3cd; padding: 15px; border-radius: 8px; text-align: center;">
+            <p style="font-size: 12px; color: #856404;">⚠️ Deuda</p>
+            <p style="font-size: 24px; font-weight: bold; color: #856404;">{{ total_deuda_dia|floatformat:2 }} Bs.</p>
+        </div>
+    </div>
+    
+    <!-- Tabla de pacientes -->
+    {% if pacientes_data %}
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Paciente</th>
+                    <th>Odontólogo</th>
+                    <th>Monto Total</th>
+                    <th>Deuda Pendiente</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in pacientes_data %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td><strong>{{ p.paciente.nombre_completo }}</strong></td>
+                    <td>{{ p.odontologo }}</td>
+                    <td>{{ p.monto_total|floatformat:2 }} Bs.</td>
+                    <td>{{ p.deuda|floatformat:2 }} Bs.</td>
+                </tr>
+                {% endfor %}
+                <tr style="font-weight: bold; background: #f0f2f5;">
+                    <td colspan="3" style="text-align: right;">TOTAL GENERAL:</td>
+                    <td>{{ total_general_dia|floatformat:2 }} Bs.</td>
+                    <td>{{ total_deuda_dia|floatformat:2 }} Bs.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="alert alert-info" style="text-align: center; padding: 30px;">
+        <span style="font-size: 48px;">📭</span>
+        <p style="font-size: 18px; margin-top: 10px;">No hay datos para esta fecha.</p>
+        <p style="color: #666;">Selecciona otra fecha o ve al día de hoy.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

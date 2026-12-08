@@ -1,0 +1,561 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SGO - Sistema de Gestión Odontológica</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --primary: #1a5276;
+            --primary-light: #2e86c1;
+            --primary-dark: #154360;
+            --secondary: #28b463;
+            --danger: #e74c3c;
+            --warning: #f39c12;
+            --gray: #95a5a6;
+            --light-gray: #f0f2f5;
+            --white: #ffffff;
+            --shadow: 0 4px 15px rgba(0,0,0,0.1); 
+            --radius: 8px;
+            --transition: all 0.3s ease;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-image: url("{% static 'usuarios/fondo.png' %}");
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            background-color: var(--light-gray); 
+            color: #2c3e50;
+            min-height: 100vh;
+        }
+        
+        .navbar {
+            background: var(--primary-dark);
+            padding: 0 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        
+        .navbar-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 65px;
+        }
+        
+        .navbar-brand {
+            color: var(--white);
+            font-size: 22px;
+            font-weight: bold;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .navbar-brand span {
+            color: #85c1e9;
+        }
+        
+        .nav-links {
+            display: flex;
+            gap: 5px;
+            list-style: none;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .nav-links a {
+            color: rgba(255,255,255,0.8);
+            text-decoration: none;
+            padding: 10px 18px;
+            border-radius: var(--radius);
+            transition: var(--transition);
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        .nav-links a:hover {
+            background: rgba(255,255,255,0.15);
+            color: var(--white);
+        }
+        
+        .nav-links a.active {
+            background: var(--primary-light);
+            color: var(--white);
+        }
+        
+        .nav-user {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            color: var(--white);
+            font-size: 14px;
+        }
+        
+        .nav-user .user-name {
+            font-weight: 500;
+        }
+        
+        .nav-user .user-role {
+            background: var(--primary-light);
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            color: var(--white);
+        }
+        
+        .btn-logout {
+            color: var(--white);
+            background: var(--danger);
+            padding: 5px 15px;
+            border-radius: 5px;
+            text-decoration: none;
+            font-size: 14px;
+            transition: var(--transition);
+        }
+        
+        .btn-logout:hover {
+            background: #c0392b;
+        }
+        
+        .main-container {
+            max-width: 1400px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.92); 
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 25px 30px;
+            margin-bottom: 25px;
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--light-gray);
+        }
+        
+        .card-title {
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--primary-dark);
+        }
+        
+        .card-title i {
+            margin-right: 10px;
+        }
+        
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 22px;
+            border: none;
+            border-radius: var(--radius);
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: var(--transition);
+        }
+        
+        .btn-primary {
+            background: var(--primary);
+            color: var(--white);
+        }
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+        
+        .btn-success {
+            background: var(--secondary);
+            color: var(--white);
+        }
+        .btn-success:hover {
+            background: #1e8e3e;
+            transform: translateY(-2px);
+        }
+        
+        .btn-danger {
+            background: var(--danger);
+            color: var(--white);
+        }
+        .btn-danger:hover {
+            background: #c0392b;
+            transform: translateY(-2px);
+        }
+        
+        .btn-warning {
+            background: var(--warning);
+            color: var(--white);
+        }
+        .btn-warning:hover {
+            background: #d4a017;
+            transform: translateY(-2px);
+        }
+        
+        .btn-outline {
+            background: transparent;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+        }
+        .btn-outline:hover {
+            background: var(--primary);
+            color: var(--white);
+        }
+        
+        .btn-sm {
+            padding: 5px 12px;
+            font-size: 12px;
+        }
+        
+        .table-responsive {
+            overflow-x: auto;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        
+        thead {
+            background: var(--primary-dark);
+            color: var(--white);
+        }
+        
+        th {
+            padding: 12px 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+        
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e8ecf0;
+        }
+        
+        tbody tr:hover {
+            background: #f7f9fa;
+        }
+        
+        .badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-block;
+        }
+        
+        .badge-success {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .badge-danger {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .badge-warning {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: var(--primary-dark);
+        }
+        
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: var(--radius);
+            font-size: 14px;
+            transition: var(--transition);
+            font-family: inherit;
+            background: rgba(255, 255, 255, 0.9); 
+        }
+        
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--primary-light);
+            box-shadow: 0 0 0 3px rgba(46, 134, 193, 0.2);
+            background: #ffffff;
+        }
+        
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .search-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            width: 100%;
+        }
+        
+        .search-bar input {
+            flex: 1;
+            padding: 12px 18px;
+            border: 2px solid #ddd;
+            border-radius: var(--radius);
+            font-size: 14px;
+            transition: var(--transition);
+            background: rgba(255, 255, 255, 0.9);
+        }
+        
+        .search-bar input:focus {
+            outline: none;
+            border-color: var(--primary-light);
+            box-shadow: 0 0 0 3px rgba(46, 134, 193, 0.2);
+            background: #ffffff;
+        }
+        
+        .alert {
+            padding: 15px 20px;
+            border-radius: var(--radius);
+            margin-bottom: 20px;
+            font-weight: 500;
+            animation: slideDown 0.3s ease;
+        }
+        
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border-left: 4px solid var(--secondary);
+        }
+        
+        .alert-danger {
+            background: #f8d7da;
+            color: #721c24;
+            border-left: 4px solid var(--danger);
+        }
+        
+        .alert-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border-left: 4px solid var(--primary-light);
+        }
+        
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .navbar-container {
+                flex-wrap: wrap;
+                height: auto;
+                padding: 10px 0;
+            }
+            
+            .nav-links {
+                flex-wrap: wrap;
+                width: 100%;
+                justify-content: center;
+                gap: 3px;
+            }
+            
+            .nav-links a {
+                padding: 6px 12px;
+                font-size: 12px;
+            }
+            
+            .nav-user {
+                width: 100%;
+                justify-content: center;
+                margin-top: 5px;
+            }
+            
+            .form-row {
+                grid-template-columns: 1fr;
+                gap: 0;
+            }
+            
+            .card-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+            
+            .search-bar {
+                flex-direction: column;
+            }
+            
+            table {
+                font-size: 12px;
+            }
+            
+            th, td {
+                padding: 8px 10px;
+            }
+        }
+        
+        .text-center { text-align: center; }
+        .mt-20 { margin-top: 20px; }
+        .mb-20 { margin-bottom: 20px; }
+        .gap-10 { gap: 10px; }
+        .flex { display: flex; }
+        .flex-wrap { flex-wrap: wrap; }
+        .items-center { align-items: center; }
+    </style>
+</head>
+<body>
+<nav class="navbar">
+    <div class="navbar-container" style="display: flex; justify-content: space-between; align-items: center;">
+        
+        <div style="display: flex; align-items: center; gap: 30px;">
+            <a href="/pacientes/" class="navbar-brand">
+                🦷 SGO <span>| Salud & Sonrisa</span>
+            </a>
+            
+            <div class="nav-user" style="display: flex; align-items: center; gap: 8px; color: white; font-size: 14px;">
+                <span class="user-role" style="background: #2e86c1; padding: 2px 10px; border-radius: 12px; font-size: 11px; color: white;">{{ request.user.rol_usuario.get_rol_display }}</span>
+                <span style="color: rgba(255,255,255,0.5);">|</span>
+                <span class="user-name">{{ request.user.get_full_name|default:request.user.username }}</span>
+            </div>
+        </div>
+        
+<ul class="nav-links" style="display: flex; gap: 5px; list-style: none; align-items: center; margin: 0; padding: 0;">
+    
+    {% if request.user.rol_usuario.rol == 'ADMIN' %}
+    <li><a href="{% url 'usuarios:lista' %}">Administrar Usuarios</a></li>
+    {% endif %}
+
+    {% if request.user.rol_usuario.rol == 'ADMIN' or request.user.rol_usuario.rol == 'RECEP' %}
+    <li><a href="{% url 'reportes:index' %}">Reportes</a></li>
+    {% endif %}
+
+    <li><a href="/pacientes/" class="active">Pacientes</a></li>
+    
+    <li><a href="/logout/" class="btn-logout">Cerrar Sesión</a></li>
+    
+    {% if request.user.rol_usuario.rol == 'ADMIN' %}
+    <li style="position: relative; margin-left: 10px;">
+        <button onclick="toggleConfigMenu()" style="background: transparent; border: none; color: white; font-size: 20px; cursor: pointer; padding: 5px 10px; border-radius: 5px; transition: background 0.3s;">
+            ⚙️
+        </button>
+        
+        <div id="configMenu" style="display: none; position: absolute; right: 0; top: 100%; background: white; border-radius: 8px; box-shadow: 0 5px 15px rgba(0,0,0,0.2); width: 280px; z-index: 1001; overflow: hidden;">
+            
+            <a href="{% url 'usuarios:configuracion' %}" style="display: block; padding: 12px 15px; color: #333; text-decoration: none; font-size: 14px; border-bottom: 1px solid #eee; white-space: nowrap;">
+                👤 Configuración de Usuario
+            </a>
+
+            <a href="{% url 'usuarios:configuracion_respaldo' %}" style="display: block; padding: 12px 15px; color: #333; text-decoration: none; font-size: 14px; border-bottom: 1px solid #eee; white-space: nowrap;">
+                ⚙️ Configurar copia de seguridad
+            </a>
+
+            <form action="{% url 'usuarios:crear_respaldo' %}" method="POST" style="margin: 0;">
+                {% csrf_token %}
+                <button type="submit" style="display: block; width: 100%; text-align: left; padding: 12px 15px; background: transparent; border: none; border-bottom: 1px solid #eee; color: #333; font-size: 14px; cursor: pointer; white-space: nowrap;" onclick="return confirm('¿Deseas crear un respaldo manual de la base de datos ahora? Se guardará en tu Escritorio.');">
+                    💾 Crear copia de seguridad manual
+                </button>
+            </form>
+
+            <form action="{% url 'usuarios:restaurar_respaldo' %}" method="POST" enctype="multipart/form-data" style="margin: 0;">
+                {% csrf_token %}
+                <label for="archivo_respaldo" style="display: block; padding: 12px 15px; color: #333; font-size: 14px; cursor: pointer; white-space: nowrap; border-bottom: 1px solid #eee;">
+                    📂 Restaurar copia de seguridad
+                    <input type="file" name="archivo_respaldo" id="archivo_respaldo" accept=".sgo" style="display: none;" onchange="if(confirm('⚠️ ¿Estás seguro de restaurar? Se reemplazarán todos los datos actuales.')){ this.form.submit(); } else { this.value = ''; }">
+                </label>
+            </form>
+
+        </div>
+    </li>
+    {% endif %}
+</ul>
+    </div>
+</nav>
+
+    <div class="main-container">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}" id="mensaje-alerta">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+        
+        {% block content %}
+        {% endblock %}
+    </div>
+
+    <script>
+        function toggleConfigMenu() {
+            const menu = document.getElementById('configMenu');
+            if (menu.style.display === 'none' || menu.style.display === '') {
+                menu.style.display = 'block';
+            } else {
+                menu.style.display = 'none';
+            }
+        }
+        
+        document.addEventListener('click', function(event) {
+            const menu = document.getElementById('configMenu');
+            const button = event.target.closest('button');
+            if (menu && menu.style.display === 'block' && !button) {
+                menu.style.display = 'none';
+            }
+        });
+
+        const alerta = document.getElementById('mensaje-alerta');
+        if (alerta) {
+            setTimeout(() => {
+                alerta.style.transition = "opacity 0.5s ease";
+                alerta.style.opacity = "0";
+                setTimeout(() => {
+                    alerta.remove();
+                }, 500);
+            }, 1500);
+        }
+    </script>
+</body>
+</html>

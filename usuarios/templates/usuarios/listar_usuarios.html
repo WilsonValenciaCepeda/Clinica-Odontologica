@@ -1,0 +1,51 @@
+{% extends 'pacientes/base.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">👥 Lista de Usuarios</h2>
+    </div>
+
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Usuario</th>
+                    <th>Nombre</th>
+                    <th>Correo</th>
+                    <th>Rol</th>
+                    <th>Fecha Registro</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for usuario in usuarios %}
+                <tr>
+                    <td><strong>{{ usuario.username }}</strong></td>
+                    <td>{{ usuario.get_full_name|default:"-" }}</td>
+                    <td>{{ usuario.email|default:"-" }}</td>
+                    <td>
+                        {% if usuario.rol_usuario.rol == 'ADMIN' %}
+                            <span class="badge badge-success">Administrador</span>
+                        {% elif usuario.rol_usuario.rol == 'ODONTO' %}
+                            <span class="badge badge-warning">Odontólogo</span>
+                        {% elif usuario.rol_usuario.rol == 'RECEP' %}
+                            <span class="badge badge-info">Recepcionista</span>
+                        {% elif usuario.rol_usuario.rol == 'PENDIENTE' %}
+                            <span class="badge badge-danger">Pendiente</span>
+                        {% else %}
+                            <span class="badge badge-secondary">Sin rol</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ usuario.date_joined|date:"d/m/Y H:i" }}</td>
+                    <td>
+                        <a href="{% url 'usuarios:editar_rol' usuario.id %}" class="btn btn-warning btn-sm" style="background: #f39c12; color: white;">✏️ Editar</a>
+                        <a href="{% url 'usuarios:eliminar_usuario' usuario.id %}" class="btn btn-danger btn-sm">🗑️</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

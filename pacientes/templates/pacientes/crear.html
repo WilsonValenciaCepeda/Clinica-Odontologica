@@ -1,0 +1,81 @@
+{% extends 'pacientes/base.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">➕ Nuevo Paciente</h2>
+        <div>
+            <a href="{% url 'pacientes:lista' %}" class="btn btn-outline">⬅️ Cancelar</a>
+        </div>
+    </div>
+
+    <form method="POST" id="formCrearPaciente" style="max-width: 600px;">
+        {% csrf_token %}
+        
+        <div class="form-group">
+            <label>📝 Nombre Completo *</label>
+            <input type="text" name="nombre_completo" placeholder="Ej: Juan Pérez" required>
+        </div>
+        
+        <div class="form-group">
+            <label>🆔 Cédula de Identidad *</label>
+            <input type="text" name="ci" placeholder="Ej: 12345678" required>
+        </div>
+        
+        <div class="form-group">
+            <label>📞 Teléfono</label>
+            <input type="text" name="telefono" placeholder="Ej: 76543210">
+        </div>
+        
+        <div class="form-group">
+            <label>🎂 Fecha de Nacimiento</label>
+            <input type="date" name="fecha_nacimiento">
+        </div>
+        
+        <!-- ELIMINADO: Campo Dirección -->
+        
+        <button type="submit" class="btn btn-success">💾 Guardar Paciente</button>
+        <a href="{% url 'pacientes:lista' %}" class="btn btn-outline">Cancelar</a>
+    </form>
+
+    <div id="mensaje" style="margin-top: 20px;"></div>
+</div>
+
+<script>
+document.getElementById('formCrearPaciente').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    const mensajeDiv = document.getElementById('mensaje');
+    const btnSubmit = this.querySelector('button[type="submit"]');
+    
+    btnSubmit.disabled = true;
+    btnSubmit.textContent = '⏳ Guardando...';
+    
+    fetch('/pacientes/crear/', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.error) {
+            mensajeDiv.innerHTML = `<div class="mensaje mensaje-error">❌ ${data.error}</div>`;
+            btnSubmit.disabled = false;
+            btnSubmit.textContent = '💾 Guardar Paciente';
+        } else {
+            mensajeDiv.innerHTML = `<div class="mensaje mensaje-exito">✅ Paciente registrado exitosamente</div>`;
+            btnSubmit.textContent = '✅ Guardado';
+            setTimeout(() => {
+                window.location.href = `/pacientes/${data.paciente_id}/`;
+            }, 1500);
+        }
+    })
+    .catch(error => {
+        mensajeDiv.innerHTML = `<div class="mensaje mensaje-error">❌ Error al guardar el paciente</div>`;
+        btnSubmit.disabled = false;
+        btnSubmit.textContent = '💾 Guardar Paciente';
+        console.error('Error:', error);
+    });
+});
+</script>
+{% endblock %}

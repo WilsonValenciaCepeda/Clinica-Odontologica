@@ -1,0 +1,9 @@
+{% extends "admin/base_site.html" %}
+
+{% block userlinks %}
+    <!-- Redirigir "VER EL SITIO" a pacientes -->
+    <a href="/pacientes/" style="color: #fff; margin-right: 15px;">🌐 Ver Sitio</a>
+    
+    <!-- Mantener TODO lo demás (modo oscuro, cerrar sesión, etc.) -->
+    {{ block.super }}
+{% endblock %}

@@ -1,0 +1,224 @@
+{% extends 'pacientes/base.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">💰 Registrar Pago</h2>
+        <div>
+            <a href="{% url 'pacientes:detalle' paciente.id %}" class="btn btn-outline">⬅️ Volver al Paciente</a>
+        </div>
+    </div>
+
+    <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+        <div>
+            <p><strong>👤 Paciente:</strong> {{ paciente.nombre_completo }}</p>
+            <p><strong>🆔 CI:</strong> {{ paciente.ci }}</p>
+            <p><strong>📞 Teléfono:</strong> {{ paciente.telefono|default:"No registrado" }}</p>
+            {% if tratamiento %}
+            <p><strong>💊 Tratamiento:</strong> {{ tratamiento.nombre_tratamiento|default:"Sin nombre" }}</p>
+            {% endif %}
+            <p><strong>💰 Total Abonado:</strong> {{ total_abonado|floatformat:2 }} Bs.</p>
+        </div>
+        <div style="background: white; padding: 15px; border-radius: 8px; text-align: center;">
+            <p style="font-size: 14px; color: #666; margin-bottom: 5px;">Monto Total a Pagar</p>
+            <p id="montoTotal" style="font-size: 28px; font-weight: bold; color: #2c3e50;">
+                {{ monto_total|floatformat:2 }} Bs.
+            </p>
+            <hr style="margin: 8px 0;">
+            <p style="font-size: 14px; color: #666; margin-bottom: 5px;">Deuda Restante</p>
+            <p id="deudaActual" style="font-size: 24px; font-weight: bold; color: {% if deuda_restante > 0 %}#e74c3c{% else %}#27ae60{% endif %};">
+                {{ deuda_restante|floatformat:2 }} Bs.
+            </p>
+            <div id="estadoDeuda" style="margin-top: 8px;">
+                {% if deuda_restante > 0 %}
+                <span style="background: #fff3cd; color: #856404; padding: 4px 12px; border-radius: 20px; font-size: 14px; font-weight: 600;">⚠️ Deuda Pendiente</span>
+                {% else %}
+                <span style="background: #d4edda; color: #155724; padding: 4px 12px; border-radius: 20px; font-size: 14px; font-weight: 600;">✅ Sin Deuda</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1.5fr; gap: 30px; margin-top: 20px; margin-bottom: 30px;">
+        
+        <div>
+            <div style="text-align: center; padding: 25px 15px; background: #f8f9fa; border-radius: 8px; border: 1px dashed #ccc;">
+                <h4 style="margin-bottom: 15px; color: #1a5276;">📱 Código QR</h4>
+                {% if tratamiento %}
+                    <img src="{% url 'facturacion:qr_pago' tratamiento.id %}" alt="QR de pago" style="width: 180px; height: 180px; border: 2px solid #ddd; border-radius: 8px; padding: 10px; background: white; box-shadow: 0 4px 10px rgba(0,0,0,0.05);">
+                {% else %}
+                    <p style="color: #666; font-size: 14px;">No hay un tratamiento activo para generar el QR.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div>
+            <form id="formRegistrarPago">
+                {% csrf_token %}
+                
+                <div class="form-group">
+                    <label>Monto a Cobrar (Bs.) *</label>
+                    <input type="number" id="montoAbono" name="monto_pagado" step="0.01" min="0.01" required placeholder="Ej: 50.00" style="width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 8px; font-size: 16px;">
+                    <div id="alertaMonto" style="margin-top: 5px;"></div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Observaciones</label>
+                    <textarea id="observaciones" name="observaciones" rows="3" placeholder="Observaciones" style="width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 8px;"></textarea>
+                </div>
+                
+                <input type="hidden" name="metodo_pago" value="EFECTIVO">
+                <input type="hidden" id="tratamientoId" name="tratamiento_id" value="{{ tratamiento_id }}">
+                
+                <div style="display: flex; gap: 10px; margin-top: 20px;">
+                    <button type="submit" class="btn btn-success" id="btnRegistrarPago">Registrar Pago</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div style="border-top: 2px solid var(--light-gray); padding-top: 20px;">
+        <h3 style="font-size: 20px; color: #1a5276; margin-bottom: 15px; margin-left: 100px;">Historial de Pagos del Tratamiento</h3>
+        <div class="table-responsive">
+            <table style="width: 85%; margin: 0 auto;">
+                <thead>
+                    <tr>
+                        <th style="width: 30%;">Metodo de Pago</th>
+                        <th style="width: 25%;">Fecha de Pago</th>
+                        <th style="width: 20%;">Monto Pagado</th>
+                        <th style="width: 25%; text-align: center;">Comprobante de Pago</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for pago in pagos %}
+                    <tr>
+                        <td>
+                            {% if pago.metodo_pago == 'EFECTIVO' or pago.metodo_pago == 'Efectivo' %}
+                                <strong>Pago en Efectivo</strong>
+                            {% elif pago.metodo_pago == 'QR' %}
+                                <strong>Pago por código QR</strong>
+                            {% else %}
+                                <strong>{{ pago.metodo_pago }}</strong>
+                            {% endif %}
+                        </td>
+                        <td>{{ pago.fecha_pago|date:"d/m/Y H:i" }}</td>
+                        <td style="color: #27ae60; font-weight: bold;">
+                            {{ pago.monto_pagado|floatformat:2 }} Bs.
+                        </td>
+                        <td style="display: flex; justify-content: center; align-items: center; min-height: 40px;">
+                            {% if pago.metodo_pago == 'QR' %}
+                                <a href="{% url 'facturacion:factura_pdf' pago.id %}" target="_blank" class="btn btn-primary btn-sm" style="padding: 6px 40px; font-size: 13px; margin: 0;">Ver</a>
+                            {% else %}
+                                <span style="font-size: 14px; color: #666;">-</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" style="text-align: center; color: #666; padding: 20px;">
+                            No se han registrado pagos para este tratamiento aún.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    let deudaRestante = parseFloat({{ deuda_restante|floatformat:2|default:'0' }});
+    const tratamientoId = {{ tratamiento_id|default:'null' }};
+    
+    document.getElementById('montoAbono').addEventListener('input', function() {
+        const monto = parseFloat(this.value);
+        const alertaDiv = document.getElementById('alertaMonto');
+        
+        if (isNaN(monto) || monto <= 0) {
+            alertaDiv.innerHTML = '';
+            return;
+        }
+        
+        if (monto > deudaRestante) {
+            alertaDiv.innerHTML = `
+                <div style="background: #f8d7da; color: #721c24; padding: 8px; border-radius: 5px; font-size: 13px;">
+                    ⚠️ El pago no puede ser mayor a la deuda restante (${deudaRestante.toFixed(2)} Bs.)
+                </div>
+            `;
+        } else if (monto === deudaRestante) {
+            alertaDiv.innerHTML = `
+                <div style="background: #d4edda; color: #155724; padding: 8px; border-radius: 5px; font-size: 13px;">
+                    ✅ Pago total realizado
+                </div>
+            `;
+        } else {
+            alertaDiv.innerHTML = '';
+        }
+    });
+
+    document.getElementById('formRegistrarPago').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData(this);
+        const btnSubmit = document.getElementById('btnRegistrarPago');
+        const montoInput = document.getElementById('montoAbono');
+        const alertaDiv = document.getElementById('alertaMonto');
+        
+        const monto = parseFloat(montoInput.value);
+        
+        if (isNaN(monto) || monto <= 0) {
+            alert('⚠️ Ingresa un monto válido mayor a 0');
+            return;
+        }
+        
+        if (monto > deudaRestante) {
+            alert(`❌ El abono no puede ser mayor a la deuda restante (${deudaRestante.toFixed(2)} Bs.)`);
+            return;
+        }
+        
+        btnSubmit.disabled = true;
+        btnSubmit.textContent = '⏳ Registrando...';
+        alertaDiv.innerHTML = '';
+        
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        
+        let url;
+        if (tratamientoId && tratamientoId !== 'null') {
+            url = `/facturacion/api/paciente/{{ paciente.id }}/pagar/${tratamientoId}/`;
+        } else {
+            url = `/facturacion/api/paciente/{{ paciente.id }}/pagar/`;
+        }
+        
+        fetch(url, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-CSRFToken': csrfToken
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                btnSubmit.textContent = '✅ Registrado';
+                montoInput.value = '';
+                
+                setTimeout(() => {
+                    window.location.reload();
+                }, 500);
+                
+            } else {
+                alert(`❌ ${data.error || 'Error al registrar el pago'}`);
+                btnSubmit.disabled = false;
+                btnSubmit.textContent = '💰 Registrar Pago';
+            }
+        })
+        .catch(error => {
+            alert(`❌ Error de conexión: ${error.message}`);
+            btnSubmit.disabled = false;
+            btnSubmit.textContent = '💰 Registrar Pago';
+            console.error('Error:', error);
+        });
+    });
+</script>
+{% endblock %}

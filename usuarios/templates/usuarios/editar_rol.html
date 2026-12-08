@@ -1,0 +1,60 @@
+{% extends 'pacientes/base.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">⚙️ Configurar Usuario: {{ usuario.username }}</h2>
+        <a href="{% url 'usuarios:lista' %}" class="btn btn-outline">⬅️ Volver</a>
+    </div>
+
+    <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+        <p><strong>👤 Usuario:</strong> {{ usuario.username }}</p>
+        <p><strong>📧 Correo:</strong> {{ usuario.email|default:"No registrado" }}</p>
+        <p><strong>📛 Nombre:</strong> {{ usuario.first_name|default:"No registrado" }}</p>
+        <p><strong>📛 Apellidos:</strong> {{ usuario.last_name|default:"No registrado" }}</p>
+        <p><strong>📌 Rol actual:</strong> 
+            {% if rol_actual == 'ADMIN' %}
+                <span class="badge badge-success">Administrador</span>
+            {% elif rol_actual == 'ODONTO' %}
+                <span class="badge badge-warning">Odontólogo</span>
+            {% elif rol_actual == 'RECEP' %}
+                <span class="badge badge-info">Recepcionista</span>
+            {% elif rol_actual == 'PENDIENTE' %}
+                <span class="badge badge-danger">Pendiente de Asignación</span>
+            {% else %}
+                <span class="badge badge-secondary">Sin rol</span>
+            {% endif %}
+        </p>
+        <p><strong>📅 Fecha de asignación:</strong> {{ usuario.rol_usuario.fecha_asignacion|date:"d/m/Y H:i"|default:"-" }}</p>
+    </div>
+
+    <form method="POST" style="max-width: 500px;">
+        {% csrf_token %}
+        
+        <div class="form-group">
+            <label>📛 Nombres</label>
+            <input type="text" name="first_name" value="{{ usuario.first_name|default:'' }}" placeholder="Nombres del usuario">
+        </div>
+        
+        <div class="form-group">
+            <label>📛 Apellidos</label>
+            <input type="text" name="last_name" value="{{ usuario.last_name|default:'' }}" placeholder="Apellidos del usuario">
+        </div>
+        
+        <div class="form-group">
+            <label>🎯 Asignar Rol</label>
+            <select name="rol" style="width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 8px;">
+                <option value="PENDIENTE" {% if rol_actual == 'PENDIENTE' %}selected{% endif %}>⏳ Pendiente de Asignación</option>
+                <option value="ODONTO" {% if rol_actual == 'ODONTO' %}selected{% endif %}>🦷 Odontólogo</option>
+                <option value="RECEP" {% if rol_actual == 'RECEP' %}selected{% endif %}>📋 Recepcionista</option>
+            </select>
+            <small style="color: #666; font-size: 12px;">⚠️ El rol de Administrador solo se asigna desde el panel de Django</small>
+        </div>
+        
+        <div style="display: flex; gap: 10px;">
+            <button type="submit" class="btn btn-success">💾 Guardar Cambios</button>
+            <a href="{% url 'usuarios:eliminar_usuario' usuario.id %}" class="btn btn-danger">🗑️ Eliminar Usuario</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

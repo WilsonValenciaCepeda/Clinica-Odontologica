@@ -1,0 +1,72 @@
+{% extends 'pacientes/base.html' %}
+
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 0 auto;">
+    <div class="card-header">
+        <h2 class="card-title">⚙️ Configuración de Copia de Seguridad</h2>
+    </div>
+    
+    <form method="POST" id="formRespaldo">
+        {% csrf_token %}
+        
+        <div class="form-group">
+            <label>Frecuencia del Respaldo</label>
+            <select name="frecuencia" id="frecuenciaSelect" required onchange="actualizarCampos()">
+                <option value="DIARIO" {% if config.frecuencia == 'DIARIO' %}selected{% endif %}>Diario</option>
+                <option value="SEMANAL" {% if config.frecuencia == 'SEMANAL' %}selected{% endif %}>Semanal</option>
+                <option value="MENSUAL" {% if config.frecuencia == 'MENSUAL' %}selected{% endif %}>Mensual</option>
+            </select>
+        </div>
+
+        <div class="form-group" id="campoSemana" style="display: none;">
+            <label>Día de la semana</label>
+            <select name="dia_semana">
+                {% for valor, nombre in config.DIAS_SEMANA %}
+                    <option value="{{ valor }}" {% if config.dia_semana == valor %}selected{% endif %}>{{ nombre }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group" id="campoMes" style="display: none;">
+            <label>Día del mes</label>
+            <select name="dia_mes">
+                {% for valor, nombre in config.DIAS_MES %}
+                    <option value="{{ valor }}" {% if config.dia_mes == valor %}selected{% endif %}>{{ nombre }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label>Hora del Respaldo</label>
+            <input type="time" name="hora" value="{{ config.hora|time:'H:i' }}" required>
+            <small style="color: #888; display: block; margin-top: 5px;">El sistema debe estar encendido para ejecutarse.</small>
+        </div>
+        
+        <div style="margin-top: 25px; display: flex; gap: 10px;">
+            <button type="submit" class="btn btn-primary">💾 Guardar Configuración</button>
+            <a href="{% url 'usuarios:configuracion' %}" class="btn btn-outline">Volver</a>
+        </div>
+    </form>
+</div>
+
+<script>
+    function actualizarCampos() {
+        const freq = document.getElementById('frecuenciaSelect').value;
+        const campoSemana = document.getElementById('campoSemana');
+        const campoMes = document.getElementById('campoMes');
+
+        if (freq === 'SEMANAL') {
+            campoSemana.style.display = 'block';
+            campoMes.style.display = 'none';
+        } else if (freq === 'MENSUAL') {
+            campoSemana.style.display = 'none';
+            campoMes.style.display = 'block';
+        } else {
+            campoSemana.style.display = 'none';
+            campoMes.style.display = 'none';
+        }
+    }
+    
+    document.addEventListener('DOMContentLoaded', actualizarCampos);
+</script>
+{% endblock %}

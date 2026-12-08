@@ -1,0 +1,30 @@
+{% extends 'pacientes/base.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">⚠️ Eliminar Usuario</h2>
+        <a href="{% url 'usuarios:lista' %}" class="btn btn-outline">⬅️ Volver</a>
+    </div>
+
+    <div style="background: #f8d7da; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+        <p style="font-size: 18px; font-weight: bold; color: #721c24;">
+            ¿Estás seguro de eliminar a <strong>{{ usuario.username }}</strong>?
+        </p>
+        <p style="color: #721c24;">
+            👤 Usuario: {{ usuario.username }}<br>
+            📧 Correo: {{ usuario.email|default:"No registrado" }}<br>
+            📛 Nombre: {{ usuario.get_full_name|default:"No registrado" }}
+        </p>
+        <p style="color: #721c24; font-weight: bold;">
+            ⚠️ Esta acción eliminará todos los datos del usuario (rol, permisos, etc.) y no se puede deshacer.
+        </p>
+    </div>
+
+    <form method="POST">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">🗑️ Confirmar Eliminación</button>
+        <a href="{% url 'usuarios:editar_rol' usuario.id %}" class="btn btn-outline">Cancelar</a>
+    </form>
+</div>
+{% endblock %}

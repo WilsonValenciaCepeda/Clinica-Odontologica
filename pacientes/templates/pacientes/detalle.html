@@ -1,0 +1,190 @@
+{% extends 'pacientes/base.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">👤 {{ paciente.nombre_completo }}</h2>
+        <div>
+            <a href="{% url 'pacientes:lista' %}" class="btn btn-outline">⬅️ Volver</a>
+        </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+        <div>
+            <p><strong>Cédula de Identidad:</strong> {{ paciente.ci }}</p>
+            <p><strong>Teléfono:</strong> {{ paciente.telefono|default:"No registrado" }}</p>
+            <p><strong>Fecha de Nacimiento:</strong> {{ paciente.fecha_nacimiento|date:"d/m/Y"|default:"No registrada" }}</p>
+        </div>
+        <div>
+            <p><strong>Fecha de Registro:</strong> {{ paciente.fecha_registro|date:"d/m/Y H:i" }}</p>
+            <p><strong>Edad:</strong>
+                {% if paciente.edad %}
+                    {{paciente.edad }} años
+                {% else %}
+                    No registrada
+                {% endif %}
+            </p>
+        </div>
+    </div>
+
+    <div style="margin-top: 20px; display: flex; gap: 10px; flex-wrap: wrap;">
+        {% if request.user.rol_usuario.rol == 'ADMIN' or request.user.rol_usuario.rol == 'ODONTO' %}
+        <a href="{% url 'odontograma:crear' paciente.id %}" class="btn btn-primary">➕ Agregar Tratamiento</a>
+        {% endif %}
+
+        {% if request.user.rol_usuario.rol == 'ADMIN' or request.user.rol_usuario.rol == 'RECEP' %}
+        <a href="{% url 'pacientes:editar' paciente.id %}" class="btn btn-outline">✏️ Editar</a>
+        {% endif %}
+
+        {% if request.user.rol_usuario.rol == 'ADMIN' %}
+        <a href="{% url 'pacientes:eliminar' paciente.id %}" class="btn btn-danger">🗑️ Eliminar</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card">
+    <h3 class="card-title" style="font-size: 18px;">📋 Historial de Tratamientos</h3>
+    <div id="historial">
+        <div class="alert alert-info">Cargando historial...</div>
+    </div>
+</div>
+
+<div id="modalQR" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:9999;">
+    <div style="background:white; width:320px; margin:100px auto; padding:25px; border-radius:10px; text-align:center;">
+        <h3>📱 Escanea para pagar</h3>
+        <img id="qrImagen" src="" style="width:200px; height:200px; border: 2px solid #ddd; border-radius: 8px; padding: 10px; background: white;">
+        <p style="font-size: 12px; color: #666; margin-top: 5px;">Abre la cámara y escanea el código</p>
+        <br>
+        <button onclick="cerrarQR()" class="btn btn-danger">Cerrar</button>
+    </div>
+</div>
+
+<script>
+    fetch(`/odontograma/paciente/{{ paciente.id }}/historial/`)
+        .then(response => response.json())
+        .then(data => {
+            const historialDiv = document.getElementById('historial');
+            if (data.historial.length === 0) {
+                historialDiv.innerHTML = '<div class="alert alert-info">📋 Este paciente no tiene tratamientos registrados.</div>';
+                return;
+            }
+            
+            let html = `<div class="table-responsive"><table>
+                <thead><tr>
+                    <th>Tratamiento</th>
+                    <th>Fecha de Creacion</th>
+                    <th>Odontólogo</th>
+                    <th>Costo</th>
+                    <th>Deuda Restante</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr></thead>
+                <tbody>`;
+            
+            data.historial.forEach(h => {
+                const estadoDeuda = h.pagado ? '✅ Pagado' : '⚠️ Pendiente';
+                const colorEstado = h.pagado ? 'color: green; font-weight: bold;' : 'color: red; font-weight: bold;';
+                const montoColor = h.monto_total > 0 ? 'color: #1a5276; font-weight: bold;' : 'color: #95a5a6;';
+                const deudaColor = h.deuda_restante > 0 ? 'color: #e74c3c; font-weight: bold;' : 'color: #27ae60; font-weight: bold;';
+                
+                html += `<tr>
+                    <td><strong>${h.nombre_tratamiento}</strong></td>
+                    <td>${h.fecha}</td>
+                    <td>${h.odontologo}</td>
+                    <td style="${montoColor}">${h.monto_total > 0 ? h.monto_total.toFixed(2) + ' Bs.' : '-'}</td>
+                    <td style="${deudaColor}">${h.deuda_restante > 0 ? h.deuda_restante.toFixed(2) + ' Bs.' : '0.00 Bs.'}</td>
+                    <td style="${colorEstado}">${estadoDeuda}</td>
+                    <td>
+                        <!-- Ver Tratamiento (todos los roles) -->
+                        <a href="/odontograma/ver/${h.id}/" class="btn btn-primary btn-sm">Ver</a>
+                        
+                        <!-- Registrar Pago (solo ADMIN y RECEP) -->
+                        {% if request.user.rol_usuario.rol == 'ADMIN' or request.user.rol_usuario.rol == 'RECEP' %}
+                        <a href="/facturacion/paciente/{{ paciente.id }}/pagar/${h.id}/" class="btn btn-success btn-sm">Pagar</a>
+                        {% endif %}
+                        
+                        <!-- Botón QR (solo si tiene deuda) -->
+                        {% if h.deuda_restante > 0 %}
+                        <button onclick="mostrarQR(${h.id})" class="btn btn-info btn-sm">📱 QR</button>
+                        {% endif %}
+                        
+                        <!-- ELIMINAR Tratamiento (solo ADMIN y ODONTO) -->
+                        {% if request.user.rol_usuario.rol == 'ADMIN' or request.user.rol_usuario.rol == 'ODONTO' %}
+                        <button onclick="eliminarTratamiento(${h.id})" class="btn btn-danger btn-sm">Eliminar</button>
+                        {% endif %}
+                    </td>
+                </tr>`;
+            });
+            
+            html += `</tbody></table></div>`;
+            historialDiv.innerHTML = html;
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            document.getElementById('historial').innerHTML = '<div class="alert alert-danger">❌ Error al cargar el historial</div>';
+        });
+
+    function mostrarQR(tratamientoId) {
+        document.getElementById('qrImagen').src = `/facturacion/qr/${tratamientoId}/`;
+        document.getElementById('modalQR').style.display = 'block';
+    }
+
+    function cerrarQR() {
+        document.getElementById('modalQR').style.display = 'none';
+    }
+
+function eliminarTratamiento(tratamientoId) {
+    if (!confirm('¿Estás seguro de eliminar este tratamiento? Esta acción no se puede deshacer.')) {
+        return;
+    }
+    
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    
+    const csrfToken = getCookie('csrftoken');
+    
+    fetch(`/odontograma/eliminar/${tratamientoId}/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': csrfToken,
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({})
+    })
+    .then(response => {
+        const contentType = response.headers.get('content-type');
+        if (!contentType || !contentType.includes('application/json')) {
+            return response.text().then(text => {
+                console.error('Respuesta HTML:', text);
+                throw new Error('El servidor devolvió HTML en lugar de JSON');
+            });
+        }
+        return response.json();
+    })
+    .then(data => {
+        if (data.success) {
+            alert('✅ Tratamiento eliminado correctamente');
+            location.reload();
+        } else {
+            alert('❌ Error al eliminar: ' + (data.error || 'Error desconocido'));
+        }
+    })
+    .catch(error => {
+        alert('❌ Error de conexión: ' + error.message);
+        console.error('Error:', error);
+    });
+}
+</script>
+{% endblock %}

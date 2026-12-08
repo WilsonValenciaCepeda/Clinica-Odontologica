@@ -1,0 +1,57 @@
+{% extends 'pacientes/base.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">📋 Historial de Pagos de {{ paciente.nombre_completo }}</h2>
+        <div>
+            <a href="{% url 'pacientes:detalle' paciente.id %}" class="btn btn-outline">⬅️ Volver al Paciente</a>
+        </div>
+    </div>
+
+    <div id="historialPagos">
+        <div class="alert alert-info">Cargando historial...</div>
+    </div>
+</div>
+
+<script>
+    fetch(`/facturacion/paciente/{{ paciente.id }}/historial/`)
+        .then(response => response.json())
+        .then(data => {
+            const historialDiv = document.getElementById('historialPagos');
+            if (data.historial.length === 0) {
+                historialDiv.innerHTML = '<div class="alert alert-info">📋 Este paciente no tiene pagos registrados.</div>';
+                return;
+            }
+            
+            let html = `<div class="table-responsive"><table>
+                <thead><tr>
+                    <th>Fecha</th>
+                    <th>Monto Pagado</th>
+                    <th>Deuda Restante</th>
+                    <th>Método</th>
+                    <th>Registrado por</th>
+                    <th>Observaciones</th>
+                </tr></thead>
+                <tbody>`;
+            
+            data.historial.forEach(p => {
+                html += `<tr>
+                    <td>${p.fecha}</td>
+                    <td><strong>${p.monto} Bs.</strong></td>
+                    <td>${p.deuda_restante} Bs.</td>
+                    <td>${p.metodo}</td>
+                    <td>${p.registrado_por}</td>
+                    <td>${p.observaciones || '-'}</td>
+                </tr>`;
+            });
+            
+            html += `</tbody></table></div>`;
+            historialDiv.innerHTML = html;
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            document.getElementById('historialPagos').innerHTML = '<div class="alert alert-danger">❌ Error al cargar el historial</div>';
+        });
+</script>
+{% endblock %}

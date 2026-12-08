@@ -1,0 +1,150 @@
+{% extends 'pacientes/base.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">👨‍⚕️ Lista de Pacientes</h2>
+        {% if request.user.rol_usuario.rol != 'ODONTO'%}
+        <a href="{% url 'pacientes:crear' %}" class="btn btn-success">➕ Nuevo Paciente</a>
+        {%endif %}
+    </div>
+
+    <div class="search-bar">
+        <input type="text" id="buscador" placeholder="🔍 Buscar por nombre o CI..." autocomplete="off">
+        <button onclick="buscarPaciente()" class="btn btn-primary">Buscar</button>
+        <button onclick="limpiarBusqueda()" class="btn btn-outline">Limpiar</button>
+    </div>
+
+    <div id="resultados">
+        {% if pacientes %}
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Nombre Completo</th>
+                        <th>Edad</th>  
+                        <th>CI</th>
+                        <th>Teléfono</th>
+                        <th>Fecha Registro</th>
+                        <th>Ultima Visita</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for paciente in pacientes %}
+                    <tr>
+                        <td><strong>{{ paciente.nombre_completo }}</strong></td>
+                        
+                        <td>
+                            {% if paciente.edad %}
+                                {{ paciente.edad }} años
+                            {% else %}
+                                <span style="color: #999;">-</span>
+                            {% endif %}
+                        </td>
+                        
+                        <td>{{ paciente.ci }}</td>
+                        <td>{{ paciente.telefono|default:"-" }}</td>
+                        <td>{{ paciente.fecha_registro|date:"d/m/Y H:i" }}</td>
+                        <td>
+                            {% if paciente.ultima_visita %}
+                                {{paciente.ultima_visita|date:"d/m/Y"}}
+                                <br>
+                                <small style="color: #666;">
+                                    {% if paciente.dias_desde_ultima_visita == 0%}
+                                        (Hoy)
+                                    {% elif paciente.dias_desde_ultima_visita == 1%}
+                                        (Hace 1 Dia)
+                                    {% else%}
+                                        (Hace {{paciente.dias_desde_ultima_visita}} Dias)
+                                    {% endif%}
+                                </small>
+                            {% else%}
+                                <span class="badge badge-warning">Sin tratamientos</span>
+                            {%endif%}
+                        </td>
+                        <td>
+                            <a href="{% url 'pacientes:detalle' paciente.id %}" class="btn btn-primary btn-sm">Ver</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info">📋 No hay pacientes registrados. ¡Comienza agregando uno!</div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    const buscador = document.getElementById('buscador');
+    
+    buscador.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            buscarPaciente();
+        }
+    });
+    
+    let timeoutId;
+    buscador.addEventListener('input', function() {
+        clearTimeout(timeoutId);
+        const query = this.value.trim();
+        if (query.length >= 2) {
+            timeoutId = setTimeout(buscarPaciente, 300);
+        } else if (query.length === 0) {
+            limpiarBusqueda();
+        }
+    });
+    
+    function buscarPaciente() {
+        const query = document.getElementById('buscador').value.trim();
+        if (query.length < 2) {
+            alert('🔍 Ingresa al menos 2 caracteres para buscar');
+            return;
+        }
+        
+        fetch(`/pacientes/buscar/?q=${encodeURIComponent(query)}`)
+            .then(response => response.json())
+            .then(data => {
+                const resultadosDiv = document.getElementById('resultados');
+                if (data.results.length === 0) {
+                    resultadosDiv.innerHTML = `<div class="alert alert-info">🔍 No se encontraron pacientes con "<strong>${query}</strong>"</div>`;
+                    return;
+                }
+                
+                let html = `<div class="table-responsive"><table>
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Edad</th>
+                            <th>CI</th>
+                            <th>Teléfono</th>
+                            <th>Acciones</th></tr></thead>
+                    <tbody>`;
+                
+                data.results.forEach(p => {
+                    html += `<tr>
+                        <td><strong>${p.nombre}</strong></td>
+                        <td>${p.edad ? p.edad + ' años' : '-'}</td>
+                        <td>${p.ci}</td>
+                        <td>${p.telefono || '-'}</td>
+                        <td><a href="/pacientes/${p.id}/" class="btn btn-primary btn-sm">Ver</a></td>
+                    </tr>`;
+                });
+                
+                html += `</tbody></table></div>`;
+                resultadosDiv.innerHTML = html;
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                document.getElementById('resultados').innerHTML = '<div class="alert alert-danger">❌ Error al buscar pacientes</div>';
+            });
+    }
+    
+    function limpiarBusqueda() {
+        document.getElementById('buscador').value = '';
+        location.reload();
+    }
+</script>
+{% endblock %}

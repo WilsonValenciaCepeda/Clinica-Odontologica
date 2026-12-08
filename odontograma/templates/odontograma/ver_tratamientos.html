@@ -1,0 +1,58 @@
+{% extends 'pacientes/base.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">📋 Tratamientos de {{ paciente.nombre_completo }}</h2>
+        <div>
+            <a href="{% url 'pacientes:detalle' paciente.id %}" class="btn btn-outline">⬅️ Volver al Paciente</a>
+        </div>
+    </div>
+
+    <!-- Información del paciente -->
+    <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+        <p><strong>Paciente:</strong> {{ paciente.nombre_completo }} | <strong>CI:</strong> {{ paciente.ci }}</p>
+    </div>
+
+    <!-- Lista de tratamientos -->
+    {% if historial %}
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Odontólogo</th>
+                    <th>Estado</th>
+                    <th>Observaciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for odonto in historial %}
+                <tr>
+                    <td>{{ odonto.fecha_consulta|date:"d/m/Y H:i" }}</td>
+                    <td>{{ odonto.odontologo }}</td>
+                    <td>
+                        {% for i in "12345678901234567890123456789012" %}
+                            {% with diente=odonto|getattr:"diente_"|add:i %}
+                                {% if diente != 'SANO' %}
+                                    <span class="badge" style="background: #2e86c1; color: white;">{{ i }}</span>
+                                {% endif %}
+                            {% endwith %}
+                        {% endfor %}
+                    </td>
+                    <td>{{ odonto.observaciones|default:"-" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        📋 Este paciente no tiene tratamientos registrados.
+        {% if request.user.rol_usuario.rol == 'ADMIN' or request.user.rol_usuario.rol == 'ODONTO' %}
+        <br><a href="/odontograma/paciente/{{ paciente.id }}/" class="btn btn-primary btn-sm" style="margin-top: 10px;">➕ Agregar Tratamiento</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

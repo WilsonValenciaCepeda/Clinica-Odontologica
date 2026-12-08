@@ -1,0 +1,591 @@
+{% extends 'pacientes/base.html' %}
+{% load static %}
+
+{% block content %}
+<style>
+    #canvasContainer {
+        text-align: center; 
+        overflow-x: auto; 
+        position: relative;
+    }
+    
+    #menuEstadosFlotante {
+        position: absolute; 
+        display: none;
+        background: white;
+        border: 1px solid #ccc;
+        border-radius: 8px;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+        z-index: 1000;
+        padding: 5px 0;
+        min-width: 160px;
+    }
+    #menuEstadosFlotante div {
+        padding: 10px 15px;
+        cursor: pointer;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        transition: background 0.2s;
+    }
+    #menuEstadosFlotante div:hover {
+        background: #f0f2f5;
+    }
+    .color-indicador {
+        width: 16px;
+        height: 16px;
+        border-radius: 4px;
+        display: inline-block;
+        border: 1px solid rgba(0,0,0,0.2);
+    }
+</style>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">🦷 Odontograma de {{ paciente.nombre_completo }}</h2>
+        <div>
+            <a href="{% url 'pacientes:detalle' paciente.id %}" class="btn btn-outline">⬅️ Volver al Paciente</a>
+        </div>
+    </div>
+
+    <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+        <p><strong>Paciente:</strong> {{ paciente.nombre_completo }} | <strong>CI:</strong> {{ paciente.ci }}</p>
+        <p><strong>Odontólogo:</strong> {{ request.user.get_full_name|default:request.user.username }}</p>
+    </div>
+
+    {% if request.user.rol_usuario.rol == 'ADMIN' or request.user.rol_usuario.rol == 'ODONTO' %}
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+        <div>
+            <label style="font-weight: bold; display: block; margin-bottom: 5px;">📋 Nombre del Tratamiento *</label>
+            <input type="text" id="nombreTratamiento" name="nombre_tratamiento" placeholder="Ej: Endodoncia, Extracción, Limpieza..." required style="width: 100%; padding: 10px; border: 2px solid #ddd; border-radius: 5px;">
+        </div>
+        <div>
+            <label style="font-weight: bold; display: block; margin-bottom: 5px;">💰 Costo del Tratamiento (Bs.) *</label>
+            <input type="number" id="montoTotal" name="monto_total" step="0.01" min="0.01" placeholder="Ej: 350.00" required style="width: 100%; padding: 10px; border: 2px solid #ddd; border-radius: 5px;">
+        </div>
+    </div>
+    <div style="margin-bottom: 20px; padding: 10px; background: #eaf2f8; border-radius: 8px;">
+        <span style="font-size: 14px; color: #2c3e50;">💡 El nombre y costo del tratamiento son <strong>obligatorios</strong> para registrar la atencion.</span>
+    </div>
+    {% endif %}
+
+    <div style="display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 20px; padding: 10px; background: #f0f2f5; border-radius: 8px;">
+        <span><span style="display: inline-block; width: 20px; height: 20px; background: #27ae60; border-radius: 4px; vertical-align: middle;"></span> Sano</span>
+        <span><span style="display: inline-block; width: 20px; height: 20px; background: #e74c3c; border-radius: 4px; vertical-align: middle;"></span> Caries</span>
+        <span><span style="display: inline-block; width: 20px; height: 20px; background: #2e86c1; border-radius: 4px; vertical-align: middle;"></span> Obturado</span>
+        <span><span style="display: inline-block; width: 20px; height: 20px; background: #95a5a6; border-radius: 4px; vertical-align: middle;"></span> Ausente</span>
+        <span><span style="display: inline-block; width: 20px; height: 20px; background: #e67e22; border-radius: 4px; vertical-align: middle;"></span> Endodoncia</span>
+        <span><span style="display: inline-block; width: 20px; height: 20px; background: #8e44ad; border-radius: 4px; vertical-align: middle;"></span> Corona</span>
+        <span><span style="display: inline-block; width: 20px; height: 20px; background: #922b21; border-radius: 4px; vertical-align: middle;"></span> Fractura</span>
+    </div>
+
+    {% if request.user.rol_usuario.rol == 'ADMIN' or request.user.rol_usuario.rol == 'ODONTO' %}
+    <div style="margin-bottom: 20px; text-align: center; color: #666;">
+        💡 <strong>Haz clic directamente sobre un diente</strong> para seleccionar su estado.
+    </div>
+    {% else %}
+    <div style="margin-bottom: 20px; padding: 10px; background: #d1ecf1; border-radius: 8px; text-align: center; color: #0c5460;">
+        🔍 <strong>Modo solo lectura</strong> - No tienes permisos para modificar el odontograma
+    </div>
+    {% endif %}
+
+    <div id="canvasContainer">
+        <canvas id="odontogramaCanvas" width="1000" height="600" style="border: 2px solid #ddd; border-radius: 8px; max-width: 100%; height: auto; background: white;"></canvas>
+        <div id="menuEstadosFlotante"></div>
+    </div>
+
+    <div style="display: flex; gap: 10px; margin-top: 20px; justify-content: center; flex-wrap: wrap;">
+        <button onclick="exportarPDF()" class="btn btn-primary">📄 Exportar a PDF</button>
+        
+        {% if request.user.rol_usuario.rol == 'ADMIN' or request.user.rol_usuario.rol == 'ODONTO' %}
+            {% if odontograma_id %}
+                <button onclick="guardarOdontograma()" class="btn btn-success">💾 Actualizar Tratamiento</button>
+            {% else %}
+                <button onclick="guardarOdontograma()" class="btn btn-success">💾 Guardar Nuevo Tratamiento</button>
+            {% endif %}
+            <button onclick="limpiarTodos()" class="btn btn-warning" style="background: #f39c12; color: white;">🔄 Limpiar todos</button>
+        {% endif %}
+    </div>
+
+    <div id="mensaje" style="margin-top: 15px;"></div>
+</div>
+
+<script>
+    const canvas = document.getElementById('odontogramaCanvas');
+    const ctx = canvas.getContext('2d');
+    const menuFlotante = document.getElementById('menuEstadosFlotante');
+    const canvasContainer = document.getElementById('canvasContainer');
+
+    const ESTADOS = {
+        'SANO': { color: '#27ae60', label: 'Sano' },
+        'CARIES': { color: '#e74c3c', label: 'Caries' },
+        'OBTURADO': { color: '#2e86c1', label: 'Obturado' },
+        'AUSENTE': { color: '#95a5a6', label: 'Ausente' },
+        'ENDODONCIA': { color: '#e67e22', label: 'Endodoncia' },
+        'CORONA': { color: '#8e44ad', label: 'Corona' },
+        'FRACTURA': { color: '#922b21', label: 'Fractura' }
+    };
+
+    let dientes = {};
+    for (let i = 1; i <= 32; i++) {
+        dientes[i] = 'SANO';
+    }
+
+    let dienteSeleccionado = null;
+
+    const soloLectura = {% if solo_lectura %}true{% else %}false{% endif %};
+    const pacienteId = {{ paciente.id }};
+    const odontogramaId = {{ odontograma_id|default:'null' }};
+    const esNuevo = {% if es_nuevo %}true{% else %}false{% endif %};
+    const esEdicion = {% if odontograma_id %}true{% else %}false{% endif %};
+    const puedeModificar = {% if request.user.rol_usuario.rol == 'ADMIN' or request.user.rol_usuario.rol == 'ODONTO' %}true{% else %}false{% endif %} && !soloLectura;
+
+    function construirMenuFlotante() {
+        menuFlotante.innerHTML = '';
+        for (const [key, data] of Object.entries(ESTADOS)) {
+            const item = document.createElement('div');
+            item.innerHTML = `<span class="color-indicador" style="background: ${data.color}"></span> ${data.label}`;
+            item.onclick = function(e) {
+                e.stopPropagation();
+                if (dienteSeleccionado !== null) {
+                    dientes[dienteSeleccionado] = key;
+                    dibujarOdontograma();
+                    mostrarMensaje(`🦷 Diente ${dienteSeleccionado} → ${data.label}`, 'success');
+                }
+                menuFlotante.style.display = 'none';
+            };
+            menuFlotante.appendChild(item);
+        }
+    }
+    construirMenuFlotante();
+
+    function dibujarDiente(x, y, numero, estado) {
+        const color = ESTADOS[estado]?.color || '#27ae60';
+        const w = 37, h = 37, radio = 4;
+
+        ctx.shadowColor = 'rgba(0,0,0,0.1)';
+        ctx.shadowBlur = 5;
+        ctx.shadowOffsetX = 2;
+        ctx.shadowOffsetY = 2;
+
+        ctx.beginPath();
+        ctx.moveTo(x + radio, y);
+        ctx.lineTo(x + w - radio, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + radio);
+        ctx.lineTo(x + w, y + h - radio);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - radio, y + h);
+        ctx.lineTo(x + radio, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - radio);
+        ctx.lineTo(x, y + radio);
+        ctx.quadraticCurveTo(x, y, x + radio, y);
+        ctx.closePath();
+
+        ctx.shadowColor = 'rgba(0,0,0,0.15)';
+        ctx.shadowBlur = 8;
+        ctx.shadowOffsetX = 2;
+        ctx.shadowOffsetY = 3;
+        ctx.fillStyle = color;
+        ctx.fill();
+
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = '#2c3e50';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.shadowColor = 'transparent';
+        ctx.fillStyle = '#2c3e50';
+        ctx.font = 'bold 10px Arial';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(numero, x + w / 2, y + h / 2);
+
+        if (dienteSeleccionado === numero) {
+            ctx.strokeStyle = '#f1c40f';
+            ctx.lineWidth = 4;
+            ctx.shadowColor = 'rgba(241, 196, 15, 0.5)';
+            ctx.shadowBlur = 12;
+            ctx.strokeRect(x - 4, y - 4, w + 8, h + 8);
+            ctx.shadowColor = 'transparent';
+        }
+
+        ctx.shadowColor = 'transparent';
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 0;
+    }
+
+    const imagenOdontograma = new Image();
+    imagenOdontograma.src = "{% static 'odontograma/images/odontograma.jpeg' %}";
+    let imagenCargada = false;
+
+    function dibujarOdontograma() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        grad.addColorStop(0, '#f8f9fa');
+        grad.addColorStop(1, '#e9ecef');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        if (imagenCargada) {
+            const imgWidth = 1100;
+            const imgHeight = 700;
+            const x = (canvas.width - imgWidth) / 2;
+            const y = (canvas.height - imgHeight) / 2;
+            ctx.drawImage(imagenOdontograma, x, y, imgWidth, imgHeight);
+        }
+
+        dibujarDientes();
+    }
+
+    function dibujarDientes() {
+        const posiciones = obtenerPosicionesDientes();
+        for (let i = 1; i <= 32; i++) {
+            const pos = posiciones[i];
+            if (pos) {
+                dibujarDiente(pos.x - 18, pos.y - 18, i, dientes[i] || 'SANO');
+            }
+        }
+
+        ctx.fillStyle = '#2c3e50';
+        ctx.font = 'bold 13px Arial';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        ctx.fillStyle = '#1a5276';
+        ctx.font = 'bold 12px Arial';
+        ctx.fillText('Superior Derecho', 780, 10);
+        ctx.fillStyle = '#2c3e50';
+        ctx.font = '11px Arial';
+        ctx.fillText('1 - 8', 780, 28);
+
+        ctx.fillStyle = '#1a5276';
+        ctx.font = 'bold 12px Arial';
+        ctx.fillText('Superior Izquierdo', 220, 10);
+        ctx.fillStyle = '#2c3e50';
+        ctx.font = '11px Arial';
+        ctx.fillText('9 - 16', 220, 28);
+
+        ctx.fillStyle = '#1a5276';
+        ctx.font = 'bold 12px Arial';
+        ctx.fillText('Inferior Izquierdo', 220, 590);
+        ctx.fillStyle = '#2c3e50';
+        ctx.font = '11px Arial';
+        ctx.fillText('17 - 24', 220, 608);
+
+        ctx.fillStyle = '#1a5276';
+        ctx.font = 'bold 12px Arial';
+        ctx.fillText('Inferior Derecho', 780, 590);
+        ctx.fillStyle = '#2c3e50';
+        ctx.font = '11px Arial';
+        ctx.fillText('25 - 32', 780, 608);
+    }
+
+    imagenOdontograma.onload = function() {
+        imagenCargada = true;
+        dibujarOdontograma();
+    };
+    imagenOdontograma.onerror = function() {
+        dibujarOdontograma();
+    };
+
+    if (imagenOdontograma.complete && imagenOdontograma.naturalWidth !== 0) {
+        imagenCargada = true;
+    }
+
+    function obtenerPosicionesDientes() {
+        return {
+            1: { x: 825, y: 250 }, 2: { x: 810, y: 205 }, 3: { x: 785, y: 155 }, 4: { x: 765, y: 115 },
+            5: { x: 740, y: 80 }, 6: { x: 700, y: 45 }, 7: { x: 625, y: 35 }, 8: { x: 545, y: 30 },
+            9: { x: 445, y: 30 }, 10: { x: 365, y: 35 }, 11: { x: 295, y: 45 }, 12: { x: 260, y: 80 },
+            13: { x: 240, y: 115 }, 14: { x: 220, y: 155 }, 15: { x: 200, y: 205 }, 16: { x: 185, y: 250 },
+            17: { x: 170, y: 357 }, 18: { x: 190, y: 405 }, 19: { x: 210, y: 450 }, 20: { x: 245, y: 495 },
+            21: { x: 275, y: 530 }, 22: { x: 330, y: 560 }, 23: { x: 390, y: 570 }, 24: { x: 460, y: 570 },
+            25: { x: 530, y: 570 }, 26: { x: 595, y: 570 }, 27: { x: 660, y: 560 }, 28: { x: 710, y: 525 },
+            29: { x: 740, y: 490 }, 30: { x: 765, y: 450 }, 31: { x: 780, y: 402 }, 32: { x: 800, y: 357 }
+        };
+    }
+
+    canvas.addEventListener('click', function(event) {
+        if (menuFlotante.style.display === 'block') {
+            menuFlotante.style.display = 'none';
+            dienteSeleccionado = null;
+            dibujarOdontograma();
+            return;
+        }
+
+        if (!puedeModificar) {
+            mostrarMensaje('🔒 No tienes permisos para modificar el odontograma', 'error');
+            return;
+        }
+
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        const mouseX = (event.clientX - rect.left) * scaleX;
+        const mouseY = (event.clientY - rect.top) * scaleY;
+        const posiciones = obtenerPosicionesDientes();
+
+        for (let i = 1; i <= 32; i++) {
+            const pos = posiciones[i];
+            if (!pos) continue;
+            const dx = mouseX - pos.x;
+            const dy = mouseY - pos.y;
+            
+            if (dx * dx + dy * dy < 625) {
+                dienteSeleccionado = i;
+                dibujarOdontograma(); 
+                
+                const posX = pos.x * (rect.width / canvas.width);
+                const posY = pos.y * (rect.height / canvas.height);
+                
+                menuFlotante.style.display = 'block';
+                const menuRect = menuFlotante.getBoundingClientRect();
+                
+                let finalX = posX - (menuRect.width / 2);
+                let finalY = posY - menuRect.height - 10; 
+                
+                if (finalY < 0) {
+                    finalY = posY + 30;
+                }
+                if (finalX < 0) finalX = 10;
+                if (finalX + menuRect.width > rect.width) {
+                    finalX = rect.width - menuRect.width - 10;
+                }
+
+                menuFlotante.style.left = finalX + 'px';
+                menuFlotante.style.top = finalY + 'px';
+                
+                return;
+            }
+        }
+        dienteSeleccionado = null;
+        dibujarOdontograma();
+    });
+
+    document.addEventListener('click', function(event) {
+        if (menuFlotante.style.display === 'block' && !menuFlotante.contains(event.target) && event.target !== canvas) {
+            menuFlotante.style.display = 'none';
+            dienteSeleccionado = null;
+            dibujarOdontograma();
+        }
+    });
+
+    function mostrarMensaje(texto, tipo = 'info') {
+        const mensajeDiv = document.getElementById('mensaje');
+        const colores = { 'success': '#d4edda', 'error': '#f8d7da', 'info': '#d1ecf1' };
+        mensajeDiv.innerHTML = `<div style="padding: 12px; background: ${colores[tipo] || colores.info}; border-radius: 5px; margin-top: 10px;">${texto}</div>`;
+        setTimeout(() => mensajeDiv.innerHTML = '', 4000);
+    }
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    function guardarOdontograma() {
+        if (!puedeModificar) {
+            mostrarMensaje('🔒 No tienes permisos para guardar cambios', 'error');
+            return;
+        }
+
+        const inputNombre = document.getElementById('nombreTratamiento');
+        const inputMonto = document.getElementById('montoTotal');
+        
+        const nombreTratamiento = inputNombre ? inputNombre.value.trim() : '';
+        const montoTotal = inputMonto ? parseFloat(inputMonto.value) : 0;
+
+        if (!nombreTratamiento) {
+            mostrarMensaje('Ingrese nombre del tratamiento', 'error');
+            return;
+        }
+
+        if (isNaN(montoTotal) || montoTotal <= 0) {
+            mostrarMensaje('Ingrese el costo del tratamiento', 'error');
+            return;
+        }
+
+        let tieneCambios = false;
+        for (let i = 1; i <= 32; i++) {
+            if (dientes[i] !== 'SANO') {
+                tieneCambios = true;
+                break;
+            }
+        }
+
+        if (!tieneCambios) {
+            mostrarMensaje('Realize un cambio en el odontograma, todos los dientes están sanos.', 'error');
+            return;
+        }
+
+        const formData = new FormData();
+        for (let i = 1; i <= 32; i++) {
+            const key = `diente_${String(i).padStart(2, '0')}`;
+            formData.append(key, dientes[i]);
+        }
+        formData.append('observaciones', 'Odontograma registrado desde el frontend');
+        formData.append('nombre_tratamiento', nombreTratamiento);
+        formData.append('monto_total', montoTotal);
+
+        const csrfToken = getCookie('csrftoken');
+        
+        let url;
+        if (esEdicion && odontogramaId) {
+            url = `/odontograma/actualizar/${odontogramaId}/`;
+        } else {
+            url = `/odontograma/paciente/${pacienteId}/guardar/`;
+        }
+
+        fetch(url, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-CSRFToken': csrfToken
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const mensaje = esEdicion ? '✅ Tratamiento actualizado exitosamente' : '✅ Nuevo tratamiento guardado exitosamente';
+                mostrarMensaje(mensaje, 'success');
+                setTimeout(() => {
+                    window.location.href = `/pacientes/${pacienteId}/`;
+                }, 1500);
+            } else {
+                mostrarMensaje(`❌ Error al guardar: ${data.error || 'Error desconocido'}`, 'error');
+            }
+        })
+        .catch(error => {
+            mostrarMensaje(`❌ Error: ${error.message}`, 'error');
+            console.error('Error:', error);
+        });
+    }
+
+    function limpiarTodos() {
+        if (!puedeModificar) {
+            mostrarMensaje('🔒 No tienes permisos para modificar el odontograma', 'error');
+            return;
+        }
+        if (confirm('¿Estás seguro de limpiar todos los dientes a SANO?')) {
+            for (let i = 1; i <= 32; i++) dientes[i] = 'SANO';
+            dienteSeleccionado = null;
+            dibujarOdontograma();
+            mostrarMensaje('🔄 Todos los dientes han sido restablecidos a SANO', 'info');
+        }
+    }
+
+    function exportarPDF() {
+        if (odontogramaId) {
+            mostrarMensaje('📄 Generando PDF...', 'info');
+            
+            const canvas = document.getElementById('odontogramaCanvas');
+            const imagenData = canvas.toDataURL('image/png');
+            
+            const formData = new FormData();
+            formData.append('imagen', imagenData);
+            
+            const csrfToken = getCookie('csrftoken');
+            
+            fetch(`/odontograma/exportar-pdf/${odontogramaId}/`, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRFToken': csrfToken
+                }
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Error en la respuesta del servidor');
+                }
+                return response.blob();
+            })
+            .then(blob => {
+                const url = window.URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `odontograma_${odontogramaId}.pdf`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                window.URL.revokeObjectURL(url);
+                mostrarMensaje('✅ PDF generado exitosamente', 'success');
+            })
+            .catch(error => {
+                mostrarMensaje('❌ Error al exportar el PDF: ' + error.message, 'error');
+                console.error('Error:', error);
+            });
+        } else {
+            mostrarMensaje('⚠️ Primero guarda el tratamiento para exportar el PDF', 'error');
+        }
+    }
+
+    function cargarOdontogramaExistente() {
+        let url;
+        if (odontogramaId) {
+            url = `/odontograma/api/odontograma/${odontogramaId}/`;
+        } else {
+            url = `/odontograma/api/paciente/${pacienteId}/ultimo/`;
+        }
+        
+        fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                if (data.odontograma) {
+                    for (let i = 1; i <= 32; i++) {
+                        const key = `diente_${String(i).padStart(2, '0')}`;
+                        if (data.odontograma[key]) {
+                            dientes[i] = data.odontograma[key];
+                        }
+                    }
+                    dibujarOdontograma();
+                    
+                    if (data.nombre_tratamiento) {
+                        document.getElementById('nombreTratamiento').value = data.nombre_tratamiento;
+                    }
+                    if (data.monto_total > 0) {
+                        document.getElementById('montoTotal').value = data.monto_total;
+                    }
+                    
+                    mostrarMensaje(`📂 Cargado odontograma del ${data.fecha}`, 'info');
+                } else {
+                    mostrarMensaje('📋 No se encontraron datos para este odontograma.', 'info');
+                }
+            })
+            .catch(error => {
+                console.error('Error al cargar odontograma:', error);
+                mostrarMensaje('❌ Error al cargar el odontograma', 'error');
+            });
+    }
+
+    dibujarOdontograma();
+
+    if (esNuevo) {
+        const nombreInput = document.getElementById('nombreTratamiento');
+        const montoInput = document.getElementById('montoTotal');
+        if (nombreInput) nombreInput.value = '';
+        if (montoInput) montoInput.value = '';
+        
+        for (let i = 1; i <= 32; i++) {
+            dientes[i] = 'SANO';
+        }
+        dienteSeleccionado = null;
+        dibujarOdontograma();
+        mostrarMensaje('🆕 Creando nuevo tratamiento - Todos los dientes están SANOS', 'info');
+    } else if (odontogramaId) {
+        cargarOdontogramaExistente();
+    } else {
+        cargarOdontogramaExistente();
+    }
+</script>
+{% endblock %}

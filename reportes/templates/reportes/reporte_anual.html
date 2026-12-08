@@ -1,0 +1,67 @@
+{% extends 'pacientes/base.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">📈 Reporte Anual</h2>
+        <div>
+            <a href="{% url 'reportes:index' %}" class="btn btn-outline">⬅️ Volver</a>
+        </div>
+    </div>
+    
+    <!-- Selector de año -->
+    <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+        <form method="GET" style="display: flex; gap: 15px; align-items: flex-end; flex-wrap: wrap;">
+            <div>
+                <label style="font-weight: bold; display: block; margin-bottom: 5px;">📆 Año</label>
+                <select name="ano" style="padding: 10px 15px; border: 2px solid #2e86c1; border-radius: 8px; font-size: 16px; background: white; min-width: 150px;">
+                    {% for a in anos_disponibles %}
+                    <option value="{{ a }}" {% if ano == a %}selected{% endif %}>{{ a }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button type="submit" class="btn btn-primary" style="padding: 10px 25px;">🔍 Buscar</button>
+                <a href="{% url 'reportes:exportar_pdf' 'anual' ano %}" class="btn btn-success" target="_blank" style="padding: 10px 25px;">📄 Exportar PDF</a>
+            </div>
+        </form>
+    </div>
+    
+    <!-- Resumen del año -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
+        <div style="background: #d4edda; padding: 15px; border-radius: 8px; text-align: center;">
+            <p style="font-size: 12px; color: #155724;">💰 Total del año</p>
+            <p style="font-size: 24px; font-weight: bold; color: #155724;">{{ total_ano|floatformat:2 }} Bs.</p>
+        </div>
+        <div style="background: #eaf2f8; padding: 15px; border-radius: 8px; text-align: center;">
+            <p style="font-size: 12px; color: #666;">👥 Pacientes del año</p>
+            <p style="font-size: 24px; font-weight: bold; color: #1a5276;">{{ total_pacientes_ano }}</p>
+        </div>
+    </div>
+    
+    <p style="font-size: 16px; font-weight: bold; color: #1a5276; margin-bottom: 15px;">📆 {{ ano }}</p>
+    
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Mes</th>
+                    <th>Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in data_anual %}
+                <tr>
+                    <td>{{ d.nombre_mes }}</td>
+                    <td>{{ d.total|floatformat:2 }} Bs.</td>
+                </tr>
+                {% endfor %}
+                <tr style="font-weight: bold; background: #f0f2f5;">
+                    <td style="text-align: right;">TOTAL AÑO:</td>
+                    <td>{{ total_ano|floatformat:2 }} Bs.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

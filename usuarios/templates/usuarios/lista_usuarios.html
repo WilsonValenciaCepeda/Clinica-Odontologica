@@ -1,0 +1,89 @@
+{% extends 'pacientes/base.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">👥 Gestión de Usuarios</h2>
+    </div>
+
+    <!-- Buscador -->
+    <div class="search-bar">
+        <input type="text" id="buscadorUsuarios" placeholder="🔍 Buscar usuario por nombre, usuario o correo..." style="flex: 1; padding: 12px 18px; border: 2px solid #ddd; border-radius: 8px; font-size: 14px;">
+        <button onclick="buscarUsuario()" class="btn btn-primary">Buscar</button>
+        <button onclick="limpiarBusqueda()" class="btn btn-outline">Limpiar</button>
+    </div>
+
+    <div id="resultadosUsuarios">
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Usuario</th>
+                        <th>Correo</th>
+                        <th>Nombre</th>
+                        <th>Apellidos</th>
+                        <th>Rol Asignado</th>
+                        <th>Fecha Asignación</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for usuario in usuarios %}
+                    <tr>
+                        <td><strong>{{ usuario.username }}</strong></td>
+                        <td>{{ usuario.email|default:"-" }}</td>
+                        <td>{{ usuario.first_name|default:"-" }}</td>
+                        <td>{{ usuario.last_name|default:"-" }}</td>
+                        <td>
+                            {% if usuario.rol_usuario.rol == 'ADMIN' %}
+                                <span class="badge badge-success">Administrador</span>
+                            {% elif usuario.rol_usuario.rol == 'ODONTO' %}
+                                <span class="badge badge-warning">Odontólogo</span>
+                            {% elif usuario.rol_usuario.rol == 'RECEP' %}
+                                <span class="badge badge-info">Recepcionista</span>
+                            {% elif usuario.rol_usuario.rol == 'PENDIENTE' %}
+                                <span class="badge badge-danger">Pendiente</span>
+                            {% else %}
+                                <span class="badge badge-secondary">Sin rol</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ usuario.rol_usuario.fecha_asignacion|date:"d/m/Y H:i"|default:"-" }}</td>
+                        <td>
+                            <a href="{% url 'usuarios:editar_rol' usuario.id %}" class="btn btn-warning btn-sm" style="background: #f39c12; color: white;">⚙️ Configurar</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    function buscarUsuario() {
+        const query = document.getElementById('buscadorUsuarios').value.toLowerCase().trim();
+        const filas = document.querySelectorAll('tbody tr');
+        
+        if (query === '') {
+            filas.forEach(fila => fila.style.display = '');
+            return;
+        }
+        
+        filas.forEach(fila => {
+            const texto = fila.textContent.toLowerCase();
+            fila.style.display = texto.includes(query) ? '' : 'none';
+        });
+    }
+    
+    document.getElementById('buscadorUsuarios').addEventListener('keyup', function(e) {
+        if (e.key === 'Enter') {
+            buscarUsuario();
+        }
+    });
+    
+    function limpiarBusqueda() {
+        document.getElementById('buscadorUsuarios').value = '';
+        document.querySelectorAll('tbody tr').forEach(fila => fila.style.display = '');
+    }
+</script>
+{% endblock %}

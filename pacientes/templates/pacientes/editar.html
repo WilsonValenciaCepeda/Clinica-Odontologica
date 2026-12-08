@@ -1,0 +1,43 @@
+{% extends 'pacientes/base.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">✏️ Editar Paciente</h2>
+        <div>
+            <a href="{% url 'pacientes:detalle' paciente.id %}" class="btn btn-outline">⬅️ Cancelar</a>
+        </div>
+    </div>
+
+    <form method="POST" style="max-width: 600px;">
+        {% csrf_token %}
+        
+        <div class="form-group">
+            <label>📝 Nombre Completo *</label>
+            <input type="text" name="nombre_completo" value="{{ paciente.nombre_completo }}" required>
+        </div>
+        
+        <div class="form-group">
+            <label>🆔 Cédula de Identidad *</label>
+            <input type="text" name="ci" value="{{ paciente.ci }}" required>
+        </div>
+        
+        <div class="form-group">
+            <label>📞 Teléfono</label>
+            <input type="text" name="telefono" value="{{ paciente.telefono|default:'' }}">
+        </div>
+        
+        <div class="form-group">
+            <label>🎂 Fecha de Nacimiento</label>
+            <input type="date" name="fecha_nacimiento" value="{{ paciente.fecha_nacimiento|date:'Y-m-d' }}">
+        </div>
+        
+        <!-- ELIMINADO: Campo Dirección -->
+        
+        <div style="display: flex; gap: 10px; margin-top: 10px;">
+            <button type="submit" class="btn btn-success">💾 Guardar Cambios</button>
+            <a href="{% url 'pacientes:detalle' paciente.id %}" class="btn btn-outline">Cancelar</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

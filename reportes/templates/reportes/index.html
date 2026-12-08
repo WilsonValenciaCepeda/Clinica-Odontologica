@@ -1,0 +1,50 @@
+{% extends 'pacientes/base.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">📊 Reportes</h2>
+    </div>
+    
+    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px;">
+        <!-- Total Pacientes -->
+        <div style="background: #eaf2f8; padding: 20px; border-radius: 8px; text-align: center;">
+            <p style="font-size: 14px; color: #666;">👥 Pacientes</p>
+            <p style="font-size: 32px; font-weight: bold; color: #1a5276;">{{ total_pacientes }}</p>
+        </div>
+        
+        <!-- Ingresos Totales -->
+        <div style="background: #d4edda; padding: 20px; border-radius: 8px; text-align: center;">
+            <p style="font-size: 14px; color: #155724;">💰 Ingresos Totales</p>
+            <p style="font-size: 32px; font-weight: bold; color: #155724;">{{ total_ingresos|floatformat:2 }} Bs.</p>
+        </div>
+        
+        <!-- Deuda Total -->
+        <div style="background: #fff3cd; padding: 20px; border-radius: 8px; text-align: center;">
+            <p style="font-size: 14px; color: #856404;">⚠️ Deuda Total</p>
+            <p style="font-size: 32px; font-weight: bold; color: #856404;">{{ total_deuda|floatformat:2 }} Bs.</p>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <h3 class="card-title" style="font-size: 18px;">📋 Seleccionar Reporte</h3>
+    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-top: 15px;">
+        <a href="{% url 'reportes:diario' %}" style="text-decoration: none; background: #f8f9fa; padding: 30px; border-radius: 8px; text-align: center; color: #2c3e50; transition: all 0.3s;">
+            <span style="font-size: 36px;">📅</span>
+            <p style="font-weight: bold; margin-top: 10px; font-size: 18px;">Reporte Diario</p>
+            <p style="font-size: 13px; color: #666;">Ver ingresos por día</p>
+        </a>
+        <a href="{% url 'reportes:mensual' %}" style="text-decoration: none; background: #f8f9fa; padding: 30px; border-radius: 8px; text-align: center; color: #2c3e50; transition: all 0.3s;">
+            <span style="font-size: 36px;">📊</span>
+            <p style="font-weight: bold; margin-top: 10px; font-size: 18px;">Reporte Mensual</p>
+            <p style="font-size: 13px; color: #666;">Ver ingresos por mes</p>
+        </a>
+        <a href="{% url 'reportes:anual' %}" style="text-decoration: none; background: #f8f9fa; padding: 30px; border-radius: 8px; text-align: center; color: #2c3e50; transition: all 0.3s;">
+            <span style="font-size: 36px;">📈</span>
+            <p style="font-weight: bold; margin-top: 10px; font-size: 18px;">Reporte Anual</p>
+            <p style="font-size: 13px; color: #666;">Ver ingresos por año</p>
+        </a>
+    </div>
+</div>
+{% endblock %}

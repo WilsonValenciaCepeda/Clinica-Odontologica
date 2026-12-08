@@ -1,0 +1,81 @@
+{% extends 'pacientes/base.html' %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">📊 Reporte Mensual</h2>
+        <div>
+            <a href="{% url 'reportes:index' %}" class="btn btn-outline">⬅️ Volver</a>
+        </div>
+    </div>
+    
+    <!-- Selector de mes mejorado -->
+    <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+        <form method="GET" style="display: flex; gap: 15px; align-items: flex-end; flex-wrap: wrap;">
+            <div>
+                <label style="font-weight: bold; display: block; margin-bottom: 5px;">📅 Mes</label>
+                <select name="mes" style="padding: 10px 15px; border: 2px solid #2e86c1; border-radius: 8px; font-size: 16px; background: white; min-width: 150px;">
+                    {% for m in meses %}
+                    <option value="{{ m.numero }}" {% if mes == m.numero %}selected{% endif %}>{{ m.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label style="font-weight: bold; display: block; margin-bottom: 5px;">📆 Año</label>
+                <select name="ano" style="padding: 10px 15px; border: 2px solid #2e86c1; border-radius: 8px; font-size: 16px; background: white; min-width: 120px;">
+                    {% for a in anos_disponibles %}
+                    <option value="{{ a }}" {% if ano == a %}selected{% endif %}>{{ a }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button type="submit" class="btn btn-primary" style="padding: 10px 25px;">🔍 Buscar</button>
+                <a href="{% url 'reportes:exportar_pdf' 'mensual' fecha_str %}" class="btn btn-success" target="_blank" style="padding: 10px 25px;">📄 Exportar PDF</a>
+            </div>
+        </form>
+    </div>
+    
+    <!-- Resumen del mes -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; margin-bottom: 20px;">
+        <div style="background: #eaf2f8; padding: 15px; border-radius: 8px; text-align: center;">
+            <p style="font-size: 12px; color: #666;">📅 Días del mes</p>
+            <p style="font-size: 24px; font-weight: bold; color: #1a5276;">{{ dias_mes }}</p>
+        </div>
+        <div style="background: #d4edda; padding: 15px; border-radius: 8px; text-align: center;">
+            <p style="font-size: 12px; color: #155724;">💰 Total del mes</p>
+            <p style="font-size: 24px; font-weight: bold; color: #155724;">{{ total_mes|floatformat:2 }} Bs.</p>
+        </div>
+        <div style="background: #eaf2f8; padding: 15px; border-radius: 8px; text-align: center;">
+            <p style="font-size: 12px; color: #666;">👥 Pacientes del mes</p>
+            <p style="font-size: 24px; font-weight: bold; color: #1a5276;">{{ total_pacientes_mes }}</p>
+        </div>
+    </div>
+    
+    <p style="font-size: 16px; font-weight: bold; color: #1a5276; margin-bottom: 15px;">📆 {{ nombre_mes }}</p>
+    
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Día</th>
+                    <th>Fecha</th>
+                    <th>Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in data_mensual %}
+                <tr>
+                    <td>{{ d.dia }}</td>
+                    <td>{{ d.fecha|date:"d/m/Y" }}</td>
+                    <td>{{ d.total|floatformat:2 }} Bs.</td>
+                </tr>
+                {% endfor %}
+                <tr style="font-weight: bold; background: #f0f2f5;">
+                    <td colspan="2" style="text-align: right;">TOTAL MES:</td>
+                    <td>{{ total_mes|floatformat:2 }} Bs.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
